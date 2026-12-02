@@ -38,11 +38,13 @@ export function useApproveRider(id: string) {
 export function useChangeRiderDepositPlan(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { depositPlanId: string; reason?: string }) =>
-      changeRiderDepositPlan(id, input.depositPlanId, input.reason),
+    mutationFn: (input: { depositPlanId: string; reason?: string; collectDifference?: boolean }) =>
+      changeRiderDepositPlan(id, input.depositPlanId, input.reason, input.collectDifference),
     onSuccess: (res) => {
       invalidate(qc, id);
-      if (res.additionalCollectionPaise > 0) {
+      if ((res.recordedPaise ?? 0) > 0) {
+        toast.success(`Tier upgraded — ${formatMoney(res.recordedPaise ?? 0)} recorded as collected`);
+      } else if (res.additionalCollectionPaise > 0) {
         toast.success(`Tier changed — collect ${formatMoney(res.additionalCollectionPaise)} extra`);
       } else if (res.refundDuePaise > 0) {
         toast.success(`Tier changed — refund ${formatMoney(res.refundDuePaise)}`);

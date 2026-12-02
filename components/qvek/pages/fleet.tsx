@@ -252,7 +252,7 @@ export function AssignmentPage() {
       <div className="page-head">
         <div>
           <h1>Vehicle assignment</h1>
-          <p>Link an available scooter to an approved rider after their first recharge.</p>
+          <p>Link an available scooter to an approved rider after their first recharge or free-week activation.</p>
         </div>
       </div>
       <div id="assign">
@@ -379,7 +379,7 @@ export function AssignmentPage() {
             <div className="notice notice--info">
               <Icon name="info" size={16} />
               <span>
-                <b>Assignment rules:</b> the rider must be approved, have the security deposit recorded and a successful first recharge. A rider can hold only one active vehicle.
+                <b>Assignment rules:</b> the rider must be approved, have the security deposit recorded, and either a successful first recharge or an activated free week. A rider can hold only one active vehicle.
               </span>
             </div>
             <section className="card">

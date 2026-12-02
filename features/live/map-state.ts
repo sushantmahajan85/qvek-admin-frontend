@@ -83,9 +83,11 @@ const planName = (code?: string | null) => (code ? ((PLAN_LABEL as Record<string
 function timelineType(kind: string): FinType {
   switch (kind.toUpperCase()) {
     case 'DEPOSIT':
+    case 'DEPOSIT_UPGRADE':
     case 'DEPOSIT_PENDING':
       return 'deposit';
     case 'RENT':
+    case 'FREE_WEEK':
       return 'recharge';
     case 'ADJUSTMENT':
       return 'first_cycle';
@@ -228,7 +230,17 @@ export function buildState(inp: LiveInputs): State {
       : null;
     const grace = row && row.status === 'GRACE' ? { start: endMs || now - HOUR, end: (endMs || now - HOUR) + DAY } : null;
 
-    const depositEntry = tl.find((e) => e.kind === 'DEPOSIT');
+    // Collected deposit = initial deposit + every paid upgrade.
+    const depositRows = tl.filter(
+      (e) =>
+        (e.kind === 'DEPOSIT' || e.kind === 'DEPOSIT_UPGRADE') &&
+        finStatus(e.status) === 'success',
+    );
+    const depositEntry = depositRows[0];
+    const collectedDepositPaise = depositRows.reduce(
+      (sum, e) => sum + Number(e.amountPaise ?? 0),
+      0,
+    );
     const refunded = tl.some((e) => e.kind === 'REFUND' || e.kind === 'SETTLEMENT');
     const depositUsedPaise = tl
       .filter((e) => e.kind === 'DEPOSIT_DEDUCTION')
@@ -258,7 +270,7 @@ export function buildState(inp: LiveInputs): State {
       deposit: r.paidToken
         ? {
             status: refunded ? 'refunded' : 'received',
-            amount: depositEntry ? Math.round(Number(depositEntry.amountPaise ?? 0) / 100) : DEFAULT_CONFIG.deposit,
+            amount: collectedDepositPaise ? Math.round(collectedDepositPaise / 100) : DEFAULT_CONFIG.deposit,
             used: Math.round(depositUsedPaise / 100),
             mode: 'offline',
             at: ms(depositEntry?.ts) || applied,
@@ -268,7 +280,9 @@ export function buildState(inp: LiveInputs): State {
       vehicleId: row?.id ?? null,
       plan,
       grace,
-      firstCycleDone: tl.some((e) => e.kind === 'RENT' && finStatus(e.status) === 'success'),
+      firstCycleDone: tl.some(
+        (e) => (e.kind === 'RENT' || e.kind === 'FREE_WEEK') && finStatus(e.status) === 'success',
+      ),
       flags: {},
       statusNote: '',
       paidToken: r.paidToken,
@@ -294,7 +308,14 @@ export function buildState(inp: LiveInputs): State {
         vehicleId: null,
         at,
         type,
-        title: e.kind.toUpperCase() === 'SETTLEMENT' ? 'Deposit settlement' : TIMELINE_TITLE[type],
+        title:
+          e.kind.toUpperCase() === 'SETTLEMENT'
+            ? 'Deposit settlement'
+            : e.kind.toUpperCase() === 'FREE_WEEK'
+              ? 'First week free'
+              : e.kind.toUpperCase() === 'DEPOSIT_UPGRADE'
+                ? 'Deposit upgrade'
+                : TIMELINE_TITLE[type],
         amount: Math.round(e.amountPaise / 100),
         status: finStatus(e.status),
         method: e.kind.toUpperCase() === 'RENT' ? 'UPI' : '—',

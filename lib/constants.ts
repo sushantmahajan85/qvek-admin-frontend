@@ -51,7 +51,7 @@ export const TIMELINE_FILTER_LABEL: Record<TimelineFilter, string> = {
   service: 'Service Logs',
 };
 
-export const TIMELINE_KIND = ['DEPOSIT', 'RENT', 'ADJUSTMENT', 'REFUND', 'SETTLEMENT'] as const;
+export const TIMELINE_KIND = ['DEPOSIT', 'DEPOSIT_UPGRADE', 'RENT', 'FREE_WEEK', 'ADJUSTMENT', 'REFUND', 'SETTLEMENT'] as const;
 export type TimelineKind = (typeof TIMELINE_KIND)[number];
 
 export const ERROR_CODES = [

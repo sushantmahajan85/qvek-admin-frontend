@@ -9,7 +9,7 @@ const MAP: Partial<Record<ErrorCode, string>> = {
   RIDER_NOT_ACTIVE: 'Only Active riders can hold a vehicle.',
   RIDER_BLACKLISTED: 'Blacklisted — needs a director override to proceed.',
   RIDER_EXISTS: 'This number is already registered.',
-  FIRST_RECHARGE_REQUIRED: 'Assign only after the rider completes the first recharge.',
+  FIRST_RECHARGE_REQUIRED: 'Assign only after the rider completes the first recharge or activates the free week.',
   NO_ACTIVE_ASSIGNMENT: 'This rider holds no vehicle to replace.',
   VEHICLE_EXISTS: 'That vehicle number, IOP id or chassis number is already taken.',
   VEHICLE_IN_USE: 'End the active assignment (return the scooter) before deleting this vehicle.',

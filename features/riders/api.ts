@@ -55,16 +55,19 @@ export interface DepositPlanChangeResult extends Rider {
   differencePaise: number;
   additionalCollectionPaise: number;
   refundDuePaise: number;
+  recordedPaise?: number;
 }
 
 export async function changeRiderDepositPlan(
   id: string,
   depositPlanId: string,
   reason?: string,
+  collectDifference?: boolean,
 ): Promise<DepositPlanChangeResult> {
   return apiPost<DepositPlanChangeResult>(`/admin/riders/${id}/deposit-plan`, {
     depositPlanId,
     ...(reason ? { reason } : {}),
+    ...(collectDifference !== undefined ? { collectDifference } : {}),
   });
 }
 

@@ -360,7 +360,13 @@ export function RiderDrawerBody({ r, fin, onFin }: { r: Rider; fin: string; onFi
   const depositPlans = (support.data?.depositPlans ?? []).filter((p) => p.enabled);
   const changePlan = useChangeRiderDepositPlan(r.id);
   const [tier, setTier] = useState(r.depositPlanId ?? "");
+  const [collectDifference, setCollectDifference] = useState(true);
   const ui = useUI();
+  const selectedTier = depositPlans.find((p) => p.id === tier);
+  const collectedPaise = Math.round(r.deposit.amount * 100);
+  const upgradeDuePaise = selectedTier
+    ? Math.max(0, selectedTier.depositPaise - collectedPaise)
+    : 0;
 
   useEffect(() => {
     if (r.depositPlanId) setTier(r.depositPlanId);
@@ -656,7 +662,15 @@ export function RiderDrawerBody({ r, fin, onFin }: { r: Rider; fin: string; onFi
         </dl>
         <div className="field" style={{ marginTop: 12 }}>
           <label htmlFor="rider-tier">Change tier</label>
-          <select id="rider-tier" className="input" value={tier} onChange={(e) => setTier(e.target.value)}>
+          <select
+            id="rider-tier"
+            className="input"
+            value={tier}
+            onChange={(e) => {
+              setTier(e.target.value);
+              setCollectDifference(true);
+            }}
+          >
             <option value="">Select a plan…</option>
             {depositPlans.map((p) => (
               <option key={p.id} value={p.id}>
@@ -665,19 +679,40 @@ export function RiderDrawerBody({ r, fin, onFin }: { r: Rider; fin: string; onFi
             ))}
           </select>
         </div>
+        {upgradeDuePaise > 0 ? (
+          <label className="check" style={{ marginTop: 10 }}>
+            <input
+              type="checkbox"
+              checked={collectDifference}
+              onChange={(e) => setCollectDifference(e.target.checked)}
+            />
+            Record {U.money(Math.round(upgradeDuePaise / 100))} as collected offline
+          </label>
+        ) : null}
         <div className="actions-row" style={{ marginTop: 10 }}>
           <Button
             size="sm"
             disabled={!tier || tier === r.depositPlanId || changePlan.isPending}
-            onClick={() => changePlan.mutate({ depositPlanId: tier, reason: "admin changed deposit tier" })}
+            onClick={() =>
+              changePlan.mutate({
+                depositPlanId: tier,
+                reason: upgradeDuePaise > 0 ? "admin upgraded deposit tier" : "admin changed deposit tier",
+                collectDifference: upgradeDuePaise > 0 ? collectDifference : false,
+              })
+            }
           >
             <Icon name="shield" size={15} />
-            {changePlan.isPending ? "Updating…" : "Update deposit tier"}
+            {changePlan.isPending
+              ? "Updating…"
+              : upgradeDuePaise > 0
+                ? `Upgrade — collect ${U.money(Math.round(upgradeDuePaise / 100))}`
+                : "Update deposit tier"}
           </Button>
         </div>
         <p className="field__hint" style={{ marginTop: 8 }}>
-          The rider cannot change this. The daily rent locks to the new tier immediately. If the deposit
-          amount differs, collect or refund the difference separately — this control does not move money.
+          The rider cannot change this. The daily rent locks to the new tier immediately. For an upgrade,
+          tick the box to record the difference as collected offline so refunds and balances include it.
+          Downgrades still require a separate refund.
         </p>
       </div>
 
