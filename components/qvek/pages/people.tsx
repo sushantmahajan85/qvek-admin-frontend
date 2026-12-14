@@ -159,8 +159,8 @@ export function OnboardingPage() {
                           {r.source === "admin" ? <Badge tone="violet" icon="user">Admin</Badge> : <Badge tone="grey" icon="smartphone">App</Badge>}
                         </td>
                         <td className="cell-full">
-                          <div className="actions-row" onClick={(e) => e.stopPropagation()}>
-                            <Button size="sm">
+                          <div className="actions-row actions-row--table" onClick={(e) => e.stopPropagation()}>
+                            <Button size="sm" onClick={() => admin.openRider(r.id)}>
                               {st === "pending" ? "Review" : "Open"}
                               <Icon name="chevronRight" size={15} />
                             </Button>
@@ -335,7 +335,7 @@ export function RidersPage() {
                             {r.deposit.status === "received" ? <Badge tone="green">Received</Badge> : r.deposit.status === "refunded" ? <Badge tone="violet">Refunded</Badge> : <Badge tone="amber">Pending</Badge>}
                           </td>
                           <td className="cell-full">
-                            <div className="actions-row" onClick={(e) => e.stopPropagation()}>
+                            <div className="actions-row actions-row--table" onClick={(e) => e.stopPropagation()}>
                               <Button
                                 size="sm"
                                 onClick={(e) => {

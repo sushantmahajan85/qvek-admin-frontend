@@ -338,6 +338,7 @@ button.stat:hover { border-color: var(--border-2); background: var(--surface-2);
 .kv dt { color: var(--text-3); white-space: nowrap; }
 .kv dd { margin: 0; text-align: right; color: var(--text); font-weight: 550; min-width: 0; overflow-wrap: anywhere; }
 .actions-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.actions-row--table { flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
 
 /* mini finance list */
 .fin-list { display: grid; }
@@ -626,6 +627,7 @@ button.doc:hover { border-color: var(--border-2); }
   .table--stack td.cell-exp { position: absolute; right: 10px; top: 10px; width: auto; }
   .table--stack td.num { text-align: left; }
   .table--stack tr.row-detail td { display: block; }
+  .actions-row--table { justify-content: flex-start; }
   .clock-chip { display: none; }
 }
 
