@@ -641,8 +641,7 @@ export function AddVehicleFlow() {
   const [driver, setDriver] = useState("");
   const [battery, setBattery] = useState("");
   const [errs, setErrs] = useState<Record<string, string>>({});
-  const cls = (f: string, extra = "") => "field" + extra + (errs[f] ? " has-error" : "");
-  const err = (f: string) => (errs[f] ? <FieldError>{errs[f]}</FieldError> : null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const live = {
     vehicleNo: addVehicleFieldError("vehicleNo", vehicleNo),
     iopId: addVehicleFieldError("iopId", iopId),
@@ -651,6 +650,20 @@ export function AddVehicleFlow() {
     controller: addVehicleFieldError("controller", ctrl),
     driver: addVehicleFieldError("driver", driver),
     battery: addVehicleFieldError("battery", battery),
+  };
+  // Only surface a live error once the field has been edited; submit errors always show.
+  const fieldError = (f: string) => errs[f] ?? (touched[f] ? live[f as keyof typeof live] : null);
+  const cls = (f: string, extra = "") => "field" + extra + (fieldError(f) ? " has-error" : "");
+  const err = (f: string) => (fieldError(f) ? <FieldError>{fieldError(f)!}</FieldError> : null);
+  const edit = (f: string, set: (v: string) => void) => (value: string) => {
+    set(value);
+    setTouched((t) => (t[f] ? t : { ...t, [f]: true }));
+    setErrs((prev) => {
+      if (!prev[f]) return prev;
+      const next = { ...prev };
+      delete next[f];
+      return next;
+    });
   };
   return (
     <Modal
@@ -732,9 +745,9 @@ export function AddVehicleFlow() {
               placeholder="e.g. QVEK-003"
               maxLength={VEHICLE_NO_MAX}
               value={vehicleNo}
-              onChange={(e) => setVehicleNo(sanitizeVehicleIdentifierInput(e.target.value, VEHICLE_NO_MAX))}
+              onChange={(e) => edit("vehicleNo", setVehicleNo)(sanitizeVehicleIdentifierInput(e.target.value, VEHICLE_NO_MAX))}
             />
-            {err("vehicleNo") ?? (live.vehicleNo ? <FieldError>{live.vehicleNo}</FieldError> : null)}
+            {err("vehicleNo")}
           </div>
           <div className={cls("iopId")}>
             <label htmlFor="av-iop">
@@ -748,9 +761,9 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={IOP_ID_MAX}
               value={iopId}
-              onChange={(e) => setIopId(sanitizeIopIdInput(e.target.value))}
+              onChange={(e) => edit("iopId", setIopId)(sanitizeIopIdInput(e.target.value))}
             />
-            {err("iopId") ?? (live.iopId ? <FieldError>{live.iopId}</FieldError> : null)}
+            {err("iopId")}
           </div>
           <div className={cls("chassis", " span-2")}>
             <label htmlFor="av-chassis">
@@ -762,9 +775,9 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={chassis}
-              onChange={(e) => setChassis(sanitizeVehicleIdentifierInput(e.target.value))}
+              onChange={(e) => edit("chassis", setChassis)(sanitizeVehicleIdentifierInput(e.target.value))}
             />
-            {err("chassis") ?? (live.chassis ? <FieldError>{live.chassis}</FieldError> : null)}
+            {err("chassis")}
           </div>
           <div className={cls("motor")}>
             <label htmlFor="av-motor">
@@ -776,9 +789,9 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={motor}
-              onChange={(e) => setMotor(sanitizeVehicleIdentifierInput(e.target.value))}
+              onChange={(e) => edit("motor", setMotor)(sanitizeVehicleIdentifierInput(e.target.value))}
             />
-            {err("motor") ?? (live.motor ? <FieldError>{live.motor}</FieldError> : null)}
+            {err("motor")}
           </div>
           <div className={cls("controller")}>
             <label htmlFor="av-ctrl">
@@ -790,9 +803,9 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={ctrl}
-              onChange={(e) => setCtrl(sanitizeVehicleIdentifierInput(e.target.value))}
+              onChange={(e) => edit("controller", setCtrl)(sanitizeVehicleIdentifierInput(e.target.value))}
             />
-            {err("controller") ?? (live.controller ? <FieldError>{live.controller}</FieldError> : null)}
+            {err("controller")}
           </div>
           <div className={cls("driver")}>
             <label htmlFor="av-driver">
@@ -804,10 +817,10 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={driver}
-              onChange={(e) => setDriver(sanitizeVehicleIdentifierInput(e.target.value))}
+              onChange={(e) => edit("driver", setDriver)(sanitizeVehicleIdentifierInput(e.target.value))}
               placeholder="e.g. DR-10001"
             />
-            {err("driver") ?? (live.driver ? <FieldError>{live.driver}</FieldError> : null)}
+            {err("driver")}
           </div>
           <div className={cls("battery")}>
             <label htmlFor="av-battery">
@@ -819,10 +832,10 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={battery}
-              onChange={(e) => setBattery(sanitizeVehicleIdentifierInput(e.target.value))}
+              onChange={(e) => edit("battery", setBattery)(sanitizeVehicleIdentifierInput(e.target.value))}
               placeholder="e.g. BAT-10001"
             />
-            {err("battery") ?? (live.battery ? <FieldError>{live.battery}</FieldError> : null)}
+            {err("battery")}
           </div>
         </div>
       </form>
