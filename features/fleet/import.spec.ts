@@ -32,9 +32,9 @@ describe('parseVehiclesFile', () => {
     const parsed = await parseVehiclesFile(
       csvFile([
         'Vehicle Number,IOT ID,Chassis Number,Motor No.,Controller No.,Driver ID,Battery ID',
-        full('QVEK-001', I1, 'CH-1', 'MT-1', 'CT-1', 'DR-1', 'BAT-1'),
+        full('QVEK-001', I1, 'CH-1', 'MT-1', 'CT-1', 'D1000001', 'B1000001'),
         full('QVEK-002', I2, '', '', '', '', ''),
-        full('QVEK-003', I3, 'CH-10003', 'MT-10003', 'CT-10003', 'DR-10003', 'BAT-10003'),
+        full('QVEK-003', I3, 'CH-10003', 'MT-10003', 'CT-10003', 'D1000003', 'B1000003'),
       ]),
     );
     expect(parsed.total).toBe(3);
@@ -47,8 +47,8 @@ describe('parseVehiclesFile', () => {
         chassisNo: 'CH-1',
         motorNo: 'MT-1',
         controllerNo: 'CT-1',
-        driverId: 'DR-1',
-        batteryId: 'BAT-1',
+        driverId: 'D1000001',
+        batteryId: 'B1000001',
         row: 2,
       },
       {
@@ -57,11 +57,25 @@ describe('parseVehiclesFile', () => {
         chassisNo: 'CH-10003',
         motorNo: 'MT-10003',
         controllerNo: 'CT-10003',
-        driverId: 'DR-10003',
-        batteryId: 'BAT-10003',
+        driverId: 'D1000003',
+        batteryId: 'B1000003',
         row: 4,
       },
     ]);
+  });
+
+  it('rejects rows with malformed driver/battery IDs', async () => {
+    const parsed = await parseVehiclesFile(
+      csvFile([
+        hdr,
+        full('QVEK-1', I1, 'CH-1', 'MT-1', 'CT-1', 'DR-1', 'BAT-1'),
+        full('QVEK-2', I2, 'CH-2', 'MT-2', 'CT-2', 'd1234567', 'B123'),
+      ]),
+    );
+    expect(parsed.rows).toHaveLength(0);
+    expect(parsed.issues).toHaveLength(2);
+    expect(parsed.issues[0]?.message).toContain('Driver ID is invalid');
+    expect(parsed.issues[1]?.message).toContain('Battery ID is invalid');
   });
 
   it('finds the header below title rows', async () => {
@@ -71,7 +85,7 @@ describe('parseVehiclesFile', () => {
         'Generated 2026-10-31',
         '',
         hdr,
-        full('QVEK-1', I1, 'CH-1', 'MT-1', 'CT-1', 'DR-1', 'BAT-1'),
+        full('QVEK-1', I1, 'CH-1', 'MT-1', 'CT-1', 'D1000001', 'B1000001'),
       ]),
     );
     expect(parsed.rows).toHaveLength(1);
@@ -92,9 +106,9 @@ describe('parseVehiclesFile', () => {
     const parsed = await parseVehiclesFile(
       csvFile([
         hdr,
-        full('QVEK-1', I1, 'CH-1', 'MT-1', 'CT-1', 'DR-1', 'BAT-1'),
-        full('QVEK-2', I1, 'CH-2', 'MT-2', 'CT-2', 'DR-2', 'BAT-2'),
-        full('QVEK-1', I3, 'CH-3', 'MT-3', 'CT-3', 'DR-3', 'BAT-3'),
+        full('QVEK-1', I1, 'CH-1', 'MT-1', 'CT-1', 'D1000001', 'B1000001'),
+        full('QVEK-2', I1, 'CH-2', 'MT-2', 'CT-2', 'D1000002', 'B1000002'),
+        full('QVEK-1', I3, 'CH-3', 'MT-3', 'CT-3', 'D1000003', 'B1000003'),
       ]),
     );
     expect(parsed.rows).toHaveLength(1);
@@ -106,7 +120,7 @@ describe('parseVehiclesFile', () => {
   it('refuses a sheet above the import limit', async () => {
     const lines = [hdr];
     for (let i = 0; i < IMPORT_LIMIT + 1; i += 1) {
-      lines.push(full(`QVEK-${i}`, imei(i), `CH-${i}`, `MT-${i}`, `CT-${i}`, `DR-${i}`, `BAT-${i}`));
+      lines.push(full(`QVEK-${i}`, imei(i), `CH-${i}`, `MT-${i}`, `CT-${i}`, `D${String(1000000 + i)}`, `B${String(1000000 + i)}`));
     }
     await expect(parseVehiclesFile(csvFile(lines))).rejects.toThrow(/limit is 500/);
   });

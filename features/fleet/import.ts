@@ -189,8 +189,8 @@ export async function parseVehiclesFile(file: File): Promise<ParsedImport> {
       chassisNo: raw.chassisNo ?? '',
       motorNo: raw.motorNo ?? '',
       controllerNo: raw.controllerNo ?? '',
-      driverId: raw.driverId ?? '',
-      batteryId: raw.batteryId ?? '',
+      driverId: (raw.driverId ?? '').toUpperCase(),
+      batteryId: (raw.batteryId ?? '').toUpperCase(),
       ...(raw.type ? { type: raw.type } : {}),
     };
     const issue = (message: string) =>
@@ -245,8 +245,8 @@ const FIELD_GUIDE: Array<[string, string, string, string]> = [
   ['Chassis No.', 'Required', 'CH-10001', 'Master record; must be unique across the fleet'],
   ['Motor No.', 'Required', 'MT-10001', 'Kept in component history on replacement'],
   ['Controller No.', 'Required', 'CT-10001', 'Kept in component history on replacement'],
-  ['Driver ID', 'Required', 'DR-10001', 'Onboard driver unit identifier'],
-  ['Battery ID', 'Required', 'BAT-10001', 'Battery pack identifier'],
+  ['Driver ID', 'Required', 'D2736174', 'Driver unit identifier: D + 4–15 digits'],
+  ['Battery ID', 'Required', 'B2637827', 'Battery pack identifier: B + 4–15 digits'],
   ['Type', 'Optional', 'LIGHT_2W', 'Defaults to LIGHT_2W when left blank'],
 ];
 

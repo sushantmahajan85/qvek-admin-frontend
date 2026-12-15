@@ -32,3 +32,35 @@ describe('collectAddVehicleErrors (Admin_Bug07)', () => {
     expect(err.battery).toBe('Battery ID is invalid');
   });
 });
+
+describe('driver/battery ID format', () => {
+  const valid = {
+    vehicleNo: 'QVEK-001',
+    iopId: '868720065959201',
+    chassis: 'CH-10001',
+    motor: 'MT-10001',
+    controller: 'CT-10001',
+    driver: 'D2736174',
+    battery: 'B2637827',
+  };
+
+  it('accepts D/B prefix with 4–15 digits', () => {
+    expect(collectAddVehicleErrors(valid)).toEqual({});
+    expect(collectAddVehicleErrors({ ...valid, driver: 'D1234', battery: 'B123456789012345' })).toEqual({});
+  });
+
+  it('rejects legacy and malformed IDs', () => {
+    expect(collectAddVehicleErrors({ ...valid, driver: 'DR-10001', battery: 'BAT-10001' })).toEqual({
+      driver: 'Driver ID is invalid',
+      battery: 'Battery ID is invalid',
+    });
+    expect(collectAddVehicleErrors({ ...valid, driver: 'B2736174', battery: 'D2637827' })).toEqual({
+      driver: 'Driver ID is invalid',
+      battery: 'Battery ID is invalid',
+    });
+    expect(collectAddVehicleErrors({ ...valid, driver: 'D273', battery: 'B1234567890123456' })).toEqual({
+      driver: 'Driver ID is invalid',
+      battery: 'Battery ID is invalid',
+    });
+  });
+});

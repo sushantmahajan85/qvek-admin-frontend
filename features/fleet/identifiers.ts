@@ -17,6 +17,12 @@ export const IOP_ID_MAX = IOP_ID_LENGTH;
 export const IOP_ID_RE = /^\d{15}$/;
 export const COMPONENT_ID_MAX = 64;
 
+/** Driver and battery unit IDs: one prefix letter followed by 4–15 digits (e.g. D2736174, B2637827). */
+export const DRIVER_ID_RE = /^D\d{4,15}$/;
+export const BATTERY_ID_RE = /^B\d{4,15}$/;
+export const DRIVER_ID_LENGTH = 16;
+export const BATTERY_ID_LENGTH = 16;
+
 export function isVehicleIdentifier(value: string, minLen = 2, maxLen = COMPONENT_ID_MAX): boolean {
   const v = value.trim();
   if (v.length < minLen || v.length > maxLen) return false;
@@ -29,12 +35,28 @@ export function isVehicleIdentifier(value: string, minLen = 2, maxLen = COMPONEN
   );
 }
 
+export function isDriverId(value: string): boolean {
+  return DRIVER_ID_RE.test(value.trim());
+}
+
+export function isBatteryId(value: string): boolean {
+  return BATTERY_ID_RE.test(value.trim());
+}
+
 export function isIopId(value: string): boolean {
   return IOP_ID_RE.test(value.trim());
 }
 
 export function sanitizeVehicleIdentifierInput(raw: string, max = COMPONENT_ID_MAX): string {
   return raw.replace(/[^A-Za-z0-9-]/g, '').slice(0, max);
+}
+
+export function sanitizeDriverIdInput(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, DRIVER_ID_LENGTH);
+}
+
+export function sanitizeBatteryIdInput(raw: string): string {
+  return raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, BATTERY_ID_LENGTH);
 }
 
 export function sanitizeIopIdInput(raw: string): string {
@@ -52,6 +74,20 @@ export function vehicleIdentifierError(
   if (!v) return emptyOk ? null : message;
   if (v.length > maxLen) return message;
   if (!isVehicleIdentifier(v, minLen, maxLen)) return message;
+  return null;
+}
+
+export function driverIdError(value: string): string | null {
+  const v = value.trim();
+  if (!v) return DRIVER_ID_ERROR;
+  if (!isDriverId(v)) return DRIVER_ID_ERROR;
+  return null;
+}
+
+export function batteryIdError(value: string): string | null {
+  const v = value.trim();
+  if (!v) return BATTERY_ID_ERROR;
+  if (!isBatteryId(v)) return BATTERY_ID_ERROR;
   return null;
 }
 

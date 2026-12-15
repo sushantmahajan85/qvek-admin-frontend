@@ -1,8 +1,8 @@
 import {
-  BATTERY_ID_ERROR,
+  batteryIdError,
   CHASSIS_NO_ERROR,
   COMPONENT_ID_MAX,
-  DRIVER_ID_ERROR,
+  driverIdError,
   IOP_ID_ERROR,
   IOP_ID_MAX,
   MOTOR_NO_ERROR,
@@ -102,12 +102,12 @@ export function addVehicleFieldError(field: AddVehicleFormField, value: string):
       }
       return null;
     case 'driver':
-      if (!v || vehicleIdentifierError(v, 1, false, COMPONENT_ID_MAX, DRIVER_ID_ERROR)) {
+      if (!v || driverIdError(v)) {
         return ADD_VEHICLE_FIELD_ERROR.driver;
       }
       return null;
     case 'battery':
-      if (!v || vehicleIdentifierError(v, 1, false, COMPONENT_ID_MAX, BATTERY_ID_ERROR)) {
+      if (!v || batteryIdError(v)) {
         return ADD_VEHICLE_FIELD_ERROR.battery;
       }
       return null;

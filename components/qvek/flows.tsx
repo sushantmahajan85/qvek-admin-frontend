@@ -19,12 +19,16 @@ import { useBulkCreateVehicles, useUpdateRecord, useCreateVehicle, useDisarmVehi
 import { vehicleRecordSchema, vehicleSchema, type BulkVehiclesResult } from "@/features/fleet/api";
 import {
   BATTERY_ID_ERROR,
+  batteryIdError,
   CHASSIS_NO_ERROR,
   COMPONENT_ID_MAX,
   DRIVER_ID_ERROR,
+  driverIdError,
   IOP_ID_ERROR,
   IOP_ID_MAX,
   MOTOR_NO_ERROR,
+  sanitizeBatteryIdInput,
+  sanitizeDriverIdInput,
   sanitizeIopIdInput,
   sanitizeVehicleIdentifierInput,
   VEHICLE_IDENTIFIER_ERROR,
@@ -425,8 +429,8 @@ export function ComponentsFlow({ id }: { id: string }) {
     chassis: vehicleIdentifierError(chassis, 2, false, COMPONENT_ID_MAX, CHASSIS_NO_ERROR),
     motor: vehicleIdentifierError(motor, 1, false, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
     controller: vehicleIdentifierError(ctrl, 1, false, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
-    driver: vehicleIdentifierError(driver, 1, false, COMPONENT_ID_MAX, DRIVER_ID_ERROR),
-    battery: vehicleIdentifierError(battery, 1, false, COMPONENT_ID_MAX, BATTERY_ID_ERROR),
+    driver: driverIdError(driver),
+    battery: batteryIdError(battery),
   };
   return (
     <Modal
@@ -447,8 +451,8 @@ export function ComponentsFlow({ id }: { id: string }) {
             const ch = sanitizeVehicleIdentifierInput(chassis).trim().toUpperCase();
             const mo = sanitizeVehicleIdentifierInput(motor).trim().toUpperCase();
             const co = sanitizeVehicleIdentifierInput(ctrl).trim().toUpperCase();
-            const dr = sanitizeVehicleIdentifierInput(driver).trim().toUpperCase();
-            const bat = sanitizeVehicleIdentifierInput(battery).trim().toUpperCase();
+            const dr = sanitizeDriverIdInput(driver).trim().toUpperCase();
+            const bat = sanitizeBatteryIdInput(battery).trim().toUpperCase();
             const e: Record<string, string> = {};
             if (vehicleIdentifierError(vn, 2, false, VEHICLE_NO_MAX, VEHICLE_NO_ERROR)) {
               e.vehicleNo = VEHICLE_NO_ERROR;
@@ -463,10 +467,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             if (vehicleIdentifierError(co, 1, false, COMPONENT_ID_MAX, MOTOR_NO_ERROR)) {
               e.controller = MOTOR_NO_ERROR;
             }
-            if (vehicleIdentifierError(dr, 1, false, COMPONENT_ID_MAX, DRIVER_ID_ERROR)) {
+            if (driverIdError(dr)) {
               e.driver = DRIVER_ID_ERROR;
             }
-            if (vehicleIdentifierError(bat, 1, false, COMPONENT_ID_MAX, BATTERY_ID_ERROR)) {
+            if (batteryIdError(bat)) {
               e.battery = BATTERY_ID_ERROR;
             }
             setErrs(e);
@@ -606,7 +610,7 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-driver"
             maxLength={COMPONENT_ID_MAX}
             value={driver}
-            onChange={(e) => setDriver(sanitizeVehicleIdentifierInput(e.target.value))}
+            onChange={(e) => setDriver(sanitizeDriverIdInput(e.target.value))}
             autoComplete="off"
           />
           {fieldErr("driver") ?? (live.driver ? <FieldError>{live.driver}</FieldError> : null)}
@@ -620,7 +624,7 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-battery"
             maxLength={COMPONENT_ID_MAX}
             value={battery}
-            onChange={(e) => setBattery(sanitizeVehicleIdentifierInput(e.target.value))}
+            onChange={(e) => setBattery(sanitizeBatteryIdInput(e.target.value))}
             autoComplete="off"
           />
           {fieldErr("battery") ?? (live.battery ? <FieldError>{live.battery}</FieldError> : null)}
@@ -684,8 +688,8 @@ export function AddVehicleFlow() {
             const ch = sanitizeVehicleIdentifierInput(chassis).trim().toUpperCase();
             const mo = sanitizeVehicleIdentifierInput(motor).trim().toUpperCase();
             const co = sanitizeVehicleIdentifierInput(ctrl).trim().toUpperCase();
-            const dr = sanitizeVehicleIdentifierInput(driver).trim().toUpperCase();
-            const bat = sanitizeVehicleIdentifierInput(battery).trim().toUpperCase();
+            const dr = sanitizeDriverIdInput(driver).trim().toUpperCase();
+            const bat = sanitizeBatteryIdInput(battery).trim().toUpperCase();
             const e = collectAddVehicleErrors({
               vehicleNo: vn,
               iopId: io,
@@ -817,8 +821,8 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={driver}
-              onChange={(e) => edit("driver", setDriver)(sanitizeVehicleIdentifierInput(e.target.value))}
-              placeholder="e.g. DR-10001"
+              onChange={(e) => edit("driver", setDriver)(sanitizeDriverIdInput(e.target.value))}
+              placeholder="e.g. D2736174"
             />
             {err("driver")}
           </div>
@@ -832,8 +836,8 @@ export function AddVehicleFlow() {
               autoComplete="off"
               maxLength={COMPONENT_ID_MAX}
               value={battery}
-              onChange={(e) => edit("battery", setBattery)(sanitizeVehicleIdentifierInput(e.target.value))}
-              placeholder="e.g. BAT-10001"
+              onChange={(e) => edit("battery", setBattery)(sanitizeBatteryIdInput(e.target.value))}
+              placeholder="e.g. B2637827"
             />
             {err("battery")}
           </div>

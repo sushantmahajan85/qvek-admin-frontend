@@ -7,6 +7,8 @@ import {
   CHASSIS_NO_ERROR,
   COMPONENT_ID_MAX,
   DRIVER_ID_ERROR,
+  isBatteryId,
+  isDriverId,
   isIopId,
   isVehicleIdentifier,
   IOP_ID_ERROR,
@@ -101,8 +103,8 @@ export const vehicleSchema = z.object({
   chassisNo: vehicleId(2, COMPONENT_ID_MAX, CHASSIS_NO_ERROR),
   motorNo: vehicleId(1, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
   controllerNo: vehicleId(1, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
-  driverId: vehicleId(1, COMPONENT_ID_MAX, DRIVER_ID_ERROR),
-  batteryId: vehicleId(1, COMPONENT_ID_MAX, BATTERY_ID_ERROR),
+  driverId: z.string().trim().refine(isDriverId, { message: DRIVER_ID_ERROR }),
+  batteryId: z.string().trim().refine(isBatteryId, { message: BATTERY_ID_ERROR }),
 });
 export type VehicleInput = z.infer<typeof vehicleSchema>;
 
@@ -176,8 +178,8 @@ export const vehicleRecordSchema = z.object({
   chassisNo: vehicleId(2, COMPONENT_ID_MAX, CHASSIS_NO_ERROR),
   motorNo: vehicleId(1, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
   controllerNo: vehicleId(1, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
-  driverId: vehicleId(1, COMPONENT_ID_MAX, DRIVER_ID_ERROR),
-  batteryId: vehicleId(1, COMPONENT_ID_MAX, BATTERY_ID_ERROR),
+  driverId: z.string().trim().refine(isDriverId, { message: DRIVER_ID_ERROR }),
+  batteryId: z.string().trim().refine(isBatteryId, { message: BATTERY_ID_ERROR }),
 });
 
 export async function updateRecord(id: string, input: VehicleRecord) {
