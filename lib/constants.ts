@@ -106,6 +106,7 @@ export const ERROR_CODES = [
   'NO_DELETION_REQUEST',
   'DELETE_BLOCKED_ACTIVE_RENTAL',
   'DELETE_BLOCKED_RECOVERY',
+  'THROTTLER',
   'INTERNAL_ERROR',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

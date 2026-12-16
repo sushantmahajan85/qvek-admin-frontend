@@ -18,6 +18,15 @@ export async function getTimeline(riderId: string, filter: TimelineFilter = 'all
   return apiGet<TimelineEntry[]>(`/admin/riders/${riderId}/timeline?filter=${filter}`);
 }
 
+export async function getTimelines(
+  riderIds: string[],
+  filter: TimelineFilter = 'all',
+): Promise<Record<string, TimelineEntry[]>> {
+  if (!riderIds.length) return {};
+  const ids = riderIds.map((id) => encodeURIComponent(id)).join(',');
+  return apiGet<Record<string, TimelineEntry[]>>(`/admin/timelines?ids=${ids}&filter=${filter}`);
+}
+
 export function formatPaise(paise: number): string {
   return `₹${(paise / 100).toLocaleString('en-IN')}`;
 }

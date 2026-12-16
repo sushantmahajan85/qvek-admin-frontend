@@ -47,6 +47,7 @@ const MAP: Partial<Record<ErrorCode, string>> = {
   NO_DELETION_REQUEST: 'No deletion request on file.',
   DELETE_BLOCKED_ACTIVE_RENTAL: 'Vehicle still assigned — return it first.',
   DELETE_BLOCKED_RECOVERY: 'Recovery or blacklist case must be closed first.',
+  THROTTLER: 'Too many requests — please wait a moment and retry.',
   INTERNAL_ERROR: 'Something went wrong. Note the code and retry.',
 };
 

@@ -1,12 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useOps, useSupport, useUiConfig } from '@/features/config/hooks';
 import { useAdminMap, useExpenses, useFleet, useReplacements } from '@/features/fleet/hooks';
 import { getKycOrNull, kycKeys } from '@/features/kyc/api';
 import { useRiders } from '@/features/riders/hooks';
-import { getTimeline } from '@/features/timeline/api';
+import { getTimelines } from '@/features/timeline/api';
 import { sim } from '@/lib/qvek/sim';
 import { store } from '@/lib/qvek/store';
 import { StoreVersionContext } from '@/lib/qvek/use-store';
@@ -36,13 +36,14 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
 
   const riderList = React.useMemo(() => riders.data ?? [], [riders.data]);
 
-  // One money timeline per rider (the API has no cross-rider endpoint) — feeds finance + plan validity.
-  const timelineQs = useQueries({
-    queries: riderList.map((r) => ({
-      queryKey: ['timeline', r.id, 'all'],
-      queryFn: () => getTimeline(r.id, 'all'),
-      staleTime: REFRESH_MS,
-    })),
+  // Bulk timelines for every rider — feeds finance + plan validity in one request
+  // instead of one request per rider (which tripped the API rate limit).
+  const riderIds = React.useMemo(() => riderList.map((r) => r.id), [riderList]);
+  const timelinesQ = useQuery({
+    queryKey: ['timeline', 'bulk', riderIds.join(','), 'all'],
+    queryFn: () => getTimelines(riderIds, 'all'),
+    enabled: riderIds.length > 0,
+    staleTime: REFRESH_MS,
   });
 
   // KYC for the review queue + any rider whose drawer was opened.
@@ -74,15 +75,12 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
     ui.dataUpdatedAt,
     adminMap.dataUpdatedAt,
     simVersion,
-    timelineQs.map((q) => q.dataUpdatedAt).join(','),
+    timelinesQ.dataUpdatedAt,
     kycQs.map((q) => q.dataUpdatedAt).join(','),
   ].join('|');
 
   const state = React.useMemo(() => {
-    const timelines: Record<string, NonNullable<(typeof timelineQs)[number]['data']> | undefined> = {};
-    riderList.forEach((r, i) => {
-      timelines[r.id] = timelineQs[i]?.data;
-    });
+    const timelines = timelinesQ.data ?? {};
     const kyc: Record<string, Awaited<ReturnType<typeof getKycOrNull>> | undefined> = {};
     kycIds.forEach((id, i) => {
       if (kycQs[i]?.isSuccess) kyc[id] = kycQs[i].data;
