@@ -110,8 +110,10 @@ export function LiveDataProvider({ children }: { children: React.ReactNode }) {
   // Install the snapshot during render (idempotent) so every consumer below reads a consistent model.
   store.replace(state);
 
-  const ready = fleet.isSuccess && riders.isSuccess;
-  const failed = (fleet.isError || riders.isError) && !ready;
+  // Keep the dashboard rendered once we have data: a failed background poll
+  // must not blank the whole admin UI (only an initial load failure is fatal).
+  const ready = fleet.data !== undefined && riders.data !== undefined;
+  const failed = !ready && (fleet.isError || riders.isError);
 
   if (failed) {
     return (
