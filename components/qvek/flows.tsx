@@ -265,6 +265,8 @@ export function RejectFlow({ id }: { id: string }) {
   const reject = useRejectRider(id);
   const [reason, setReason] = useState("");
   const [err, setErr] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const reasonErr = auditReasonError(reason);
   return (
     <Modal
       title={"Reject " + r.name + "’s application?"}
@@ -303,9 +305,13 @@ export function RejectFlow({ id }: { id: string }) {
           maxLength={200}
           placeholder="e.g. PAN photo is blurry — please re-apply with a clear image"
           value={reason}
-          onChange={(e) => setReason(e.target.value)}
+          onChange={(e) => {
+            setReason(e.target.value);
+            setTouched(true);
+            setErr(false);
+          }}
         />
-        {err ? <FieldError>{auditReasonError(reason) ?? "Enter a short reason (at least 3 characters)."}</FieldError> : null}
+        {(err || touched) && reasonErr ? <FieldError>{reasonErr}</FieldError> : null}
       </div>
     </Modal>
   );
@@ -324,6 +330,8 @@ export function StatusFlow({ kind, id }: { kind: "rider" | "vehicle"; id: string
   const [sel, setSel] = useState<string | null>(obj.status);
   const [reason, setReason] = useState("");
   const [err, setErr] = useState("");
+  const [reasonTouched, setReasonTouched] = useState(false);
+  const reasonProbe = auditReasonError(reason);
   const label = isR ? (obj as Rider).name : (obj as { regNo: string }).regNo;
   return (
     <Modal
@@ -369,7 +377,17 @@ export function StatusFlow({ kind, id }: { kind: "rider" | "vehicle"; id: string
     >
       <div className="pick-list" role="radiogroup" aria-label="Status" style={{ maxHeight: "none" }}>
         {options.map((o) => (
-          <button key={o} type="button" className="pick" role="radio" aria-checked={sel === o} onClick={() => setSel(o)}>
+          <button
+            key={o}
+            type="button"
+            className="pick"
+            role="radio"
+            aria-checked={sel === o}
+            onClick={() => {
+              setSel(o);
+              if (err === "Choose a different status.") setErr("");
+            }}
+          >
             <span className="radio-dot" />
             <span className="pick__body">
               <b>
@@ -392,10 +410,15 @@ export function StatusFlow({ kind, id }: { kind: "rider" | "vehicle"; id: string
           value={reason}
           onChange={(e) => {
             setReason(e.target.value);
+            setReasonTouched(true);
             if (err) setErr("");
           }}
         />
-        {err ? <FieldError>{err}</FieldError> : auditReasonError(reason) ? <FieldError>{auditReasonError(reason)}</FieldError> : null}
+        {err ? (
+          <FieldError>{err}</FieldError>
+        ) : reasonTouched && reasonProbe ? (
+          <FieldError>{reasonProbe}</FieldError>
+        ) : null}
       </div>
       {isR ? (
         <p className="field__hint" style={{ marginTop: 8 }}>Every transition is audited with your name and reason. Blacklisted riders cannot be moved without a director override.</p>
@@ -421,8 +444,7 @@ export function ComponentsFlow({ id }: { id: string }) {
   const [driver, setDriver] = useState(blank(v.driverId));
   const [battery, setBattery] = useState(blank(v.batteryId));
   const [errs, setErrs] = useState<Record<string, string>>({});
-  const cls = (f: string, extra = "") => "field" + extra + (errs[f] ? " has-error" : "");
-  const fieldErr = (f: string) => (errs[f] ? <FieldError>{errs[f]}</FieldError> : null);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
   const live = {
     vehicleNo: vehicleIdentifierError(vehicleNo, 2, false, VEHICLE_NO_MAX, VEHICLE_NO_ERROR),
     iopId: iopIdError(iopId),
@@ -431,6 +453,19 @@ export function ComponentsFlow({ id }: { id: string }) {
     controller: vehicleIdentifierError(ctrl, 1, false, COMPONENT_ID_MAX, MOTOR_NO_ERROR),
     driver: driverIdError(driver),
     battery: batteryIdError(battery),
+  };
+  const fieldError = (f: string) => errs[f] ?? (touched[f] ? live[f as keyof typeof live] : null);
+  const cls = (f: string, extra = "") => "field" + extra + (fieldError(f) ? " has-error" : "");
+  const fieldErr = (f: string) => (fieldError(f) ? <FieldError>{fieldError(f)!}</FieldError> : null);
+  const edit = (f: string, set: (value: string) => void) => (value: string) => {
+    set(value);
+    setTouched((t) => (t[f] ? t : { ...t, [f]: true }));
+    setErrs((prev) => {
+      if (!prev[f]) return prev;
+      const next = { ...prev };
+      delete next[f];
+      return next;
+    });
   };
   return (
     <Modal
@@ -538,10 +573,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-vehicle"
             maxLength={VEHICLE_NO_MAX}
             value={vehicleNo}
-            onChange={(e) => setVehicleNo(sanitizeVehicleIdentifierInput(e.target.value, VEHICLE_NO_MAX))}
+            onChange={(e) => edit("vehicleNo", setVehicleNo)(sanitizeVehicleIdentifierInput(e.target.value, VEHICLE_NO_MAX))}
             autoComplete="off"
           />
-          {fieldErr("vehicleNo") ?? (live.vehicleNo ? <FieldError>{live.vehicleNo}</FieldError> : null)}
+          {fieldErr("vehicleNo")}
         </div>
         <div className={cls("iopId")}>
           <label htmlFor="cm-iop">
@@ -554,10 +589,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             placeholder="e.g. 868720065959201"
             maxLength={IOP_ID_MAX}
             value={iopId}
-            onChange={(e) => setIopId(sanitizeIopIdInput(e.target.value))}
+            onChange={(e) => edit("iopId", setIopId)(sanitizeIopIdInput(e.target.value))}
             autoComplete="off"
           />
-          {fieldErr("iopId") ?? (live.iopId ? <FieldError>{live.iopId}</FieldError> : null)}
+          {fieldErr("iopId")}
         </div>
         <div className={cls("chassis", " span-2")}>
           <label htmlFor="cm-chassis">
@@ -568,10 +603,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-chassis"
             maxLength={COMPONENT_ID_MAX}
             value={chassis}
-            onChange={(e) => setChassis(sanitizeVehicleIdentifierInput(e.target.value))}
+            onChange={(e) => edit("chassis", setChassis)(sanitizeVehicleIdentifierInput(e.target.value))}
             autoComplete="off"
           />
-          {fieldErr("chassis") ?? (live.chassis ? <FieldError>{live.chassis}</FieldError> : null)}
+          {fieldErr("chassis")}
         </div>
         <div className={cls("motor")}>
           <label htmlFor="cm-motor">
@@ -582,10 +617,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-motor"
             maxLength={COMPONENT_ID_MAX}
             value={motor}
-            onChange={(e) => setMotor(sanitizeVehicleIdentifierInput(e.target.value))}
+            onChange={(e) => edit("motor", setMotor)(sanitizeVehicleIdentifierInput(e.target.value))}
             autoComplete="off"
           />
-          {fieldErr("motor") ?? (live.motor ? <FieldError>{live.motor}</FieldError> : null)}
+          {fieldErr("motor")}
         </div>
         <div className={cls("controller")}>
           <label htmlFor="cm-ctrl">
@@ -596,10 +631,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-ctrl"
             maxLength={COMPONENT_ID_MAX}
             value={ctrl}
-            onChange={(e) => setCtrl(sanitizeVehicleIdentifierInput(e.target.value))}
+            onChange={(e) => edit("controller", setCtrl)(sanitizeVehicleIdentifierInput(e.target.value))}
             autoComplete="off"
           />
-          {fieldErr("controller") ?? (live.controller ? <FieldError>{live.controller}</FieldError> : null)}
+          {fieldErr("controller")}
         </div>
         <div className={cls("driver")}>
           <label htmlFor="cm-driver">
@@ -610,10 +645,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-driver"
             maxLength={COMPONENT_ID_MAX}
             value={driver}
-            onChange={(e) => setDriver(sanitizeDriverIdInput(e.target.value))}
+            onChange={(e) => edit("driver", setDriver)(sanitizeDriverIdInput(e.target.value))}
             autoComplete="off"
           />
-          {fieldErr("driver") ?? (live.driver ? <FieldError>{live.driver}</FieldError> : null)}
+          {fieldErr("driver")}
         </div>
         <div className={cls("battery")}>
           <label htmlFor="cm-battery">
@@ -624,10 +659,10 @@ export function ComponentsFlow({ id }: { id: string }) {
             id="cm-battery"
             maxLength={COMPONENT_ID_MAX}
             value={battery}
-            onChange={(e) => setBattery(sanitizeBatteryIdInput(e.target.value))}
+            onChange={(e) => edit("battery", setBattery)(sanitizeBatteryIdInput(e.target.value))}
             autoComplete="off"
           />
-          {fieldErr("battery") ?? (live.battery ? <FieldError>{live.battery}</FieldError> : null)}
+          {fieldErr("battery")}
         </div>
       </div>
     </Modal>
@@ -1118,11 +1153,20 @@ export function EditRiderFlow({ id }: { id: string }) {
   const [platform, setPlatform] = useState(known ? r.platform : "Other");
   const [other, setOther] = useState(known ? "" : r.platform);
   const [errs, setErrs] = useState<Record<string, string>>({});
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const otherRef = useRef<HTMLInputElement>(null);
   const showOther = platform === "Other";
+  const shownPhoneLiveErr = phoneTouched ? phoneLiveErr : null;
 
   const fieldCls = (f: string, extra = "") => "field" + extra + (errs[f] ? " has-error" : "");
   const err = (f: string) => (errs[f] ? <FieldError>{errs[f]}</FieldError> : null);
+  const clearErr = (f: string) =>
+    setErrs((prev) => {
+      if (!prev[f]) return prev;
+      const next = { ...prev };
+      delete next[f];
+      return next;
+    });
 
   return (
     <Modal
@@ -1179,7 +1223,7 @@ export function EditRiderFlow({ id }: { id: string }) {
             <label htmlFor="er-name">
               Full name <span className="req">*</span>
             </label>
-            <input className="input" id="er-name" autoComplete="off" maxLength={FULL_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="input" id="er-name" autoComplete="off" maxLength={FULL_NAME_MAX} value={name} onChange={(e) => { setName(e.target.value); clearErr("name"); }} />
             {err("name")}
           </div>
           <div className={fieldCls("phone")}>
@@ -1190,18 +1234,22 @@ export function EditRiderFlow({ id }: { id: string }) {
               id="er-phone"
               countries={["IN"]}
               value={phone}
-              onChange={setPhone}
-              hasError={!!errs.phone || !!phoneLiveErr}
+              onChange={(v) => {
+                setPhone(v);
+                setPhoneTouched(true);
+                clearErr("phone");
+              }}
+              hasError={!!errs.phone || !!shownPhoneLiveErr}
               placeholder="Enter mobile number"
             />
             <div className="field__hint">The rider signs in with this number.</div>
-            {errs.phone ? err("phone") : phoneLiveErr ? <FieldError>{phoneLiveErr}</FieldError> : null}
+            {errs.phone ? err("phone") : shownPhoneLiveErr ? <FieldError>{shownPhoneLiveErr}</FieldError> : null}
           </div>
           <div className={fieldCls("age")}>
             <label htmlFor="er-age">
               Age <span className="req">*</span>
             </label>
-            <input className="input" id="er-age" type="number" min={16} max={100} value={age} onChange={(e) => setAge(e.target.value)} />
+            <input className="input" id="er-age" type="number" min={16} max={100} value={age} onChange={(e) => { setAge(e.target.value); clearErr("age"); }} />
             {err("age")}
           </div>
           <div className={fieldCls("platform")}>
@@ -1214,6 +1262,8 @@ export function EditRiderFlow({ id }: { id: string }) {
               value={platform}
               onChange={(e) => {
                 setPlatform(e.target.value);
+                clearErr("platform");
+                clearErr("other");
                 if (e.target.value === "Other") setTimeout(() => otherRef.current?.focus(), 0);
               }}
             >
@@ -1227,7 +1277,7 @@ export function EditRiderFlow({ id }: { id: string }) {
             <label htmlFor="er-other">
               Platform name <span className="req">*</span>
             </label>
-            <input ref={otherRef} className="input" id="er-other" value={other} onChange={(e) => setOther(e.target.value)} />
+            <input ref={otherRef} className="input" id="er-other" value={other} onChange={(e) => { setOther(e.target.value); clearErr("other"); }} />
             {err("other")}
           </div>
         </div>
@@ -1247,7 +1297,15 @@ export function EditKycFlow({ id }: { id: string }) {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const cls = (f: string, extra = "") => "field" + extra + (errs[f] ? " has-error" : "");
   const err = (f: string) => (errs[f] ? <FieldError>{errs[f]}</FieldError> : null);
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((x) => ({ ...x, [k]: e.target.value }));
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((x) => ({ ...x, [k]: e.target.value }));
+    setErrs((prev) => {
+      if (!prev[k]) return prev;
+      const next = { ...prev };
+      delete next[k];
+      return next;
+    });
+  };
   return (
     <Modal
       title="Edit KYC details"
@@ -1329,8 +1387,17 @@ export function AddRiderFlow({ onAdded }: { onAdded: (riderId: string) => void }
   const [age, setAge] = useState("");
   const [platform, setPlatform] = useState("");
   const [errs, setErrs] = useState<Record<string, string>>({});
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const shownPhoneLiveErr = phoneTouched ? phoneLiveErr : null;
   const fieldCls = (f: string, extra = "") => "field" + extra + (errs[f] ? " has-error" : "");
   const err = (f: string) => (errs[f] ? <FieldError>{errs[f]}</FieldError> : null);
+  const clearErr = (f: string) =>
+    setErrs((prev) => {
+      if (!prev[f]) return prev;
+      const next = { ...prev };
+      delete next[f];
+      return next;
+    });
 
   return (
     <Modal
@@ -1381,7 +1448,7 @@ export function AddRiderFlow({ onAdded }: { onAdded: (riderId: string) => void }
             <label htmlFor="ar-name">
               Full name <span className="req">*</span>
             </label>
-            <input className="input" id="ar-name" autoComplete="off" placeholder="As on Aadhaar" maxLength={FULL_NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="input" id="ar-name" autoComplete="off" placeholder="As on Aadhaar" maxLength={FULL_NAME_MAX} value={name} onChange={(e) => { setName(e.target.value); clearErr("name"); }} />
             {err("name")}
           </div>
           <div className={fieldCls("phone")}>
@@ -1392,20 +1459,24 @@ export function AddRiderFlow({ onAdded }: { onAdded: (riderId: string) => void }
               id="ar-phone"
               countries={["IN"]}
               value={phone}
-              onChange={setPhone}
-              hasError={!!errs.phone || !!phoneLiveErr}
+              onChange={(v) => {
+                setPhone(v);
+                setPhoneTouched(true);
+                clearErr("phone");
+              }}
+              hasError={!!errs.phone || !!shownPhoneLiveErr}
               placeholder="Enter mobile number"
             />
-            {errs.phone ? err("phone") : phoneLiveErr ? <FieldError>{phoneLiveErr}</FieldError> : null}
+            {errs.phone ? err("phone") : shownPhoneLiveErr ? <FieldError>{shownPhoneLiveErr}</FieldError> : null}
           </div>
           <div className={fieldCls("age")}>
             <label htmlFor="ar-age">Age</label>
-            <input className="input" id="ar-age" type="number" min={16} max={100} placeholder="16+" value={age} onChange={(e) => setAge(e.target.value)} />
+            <input className="input" id="ar-age" type="number" min={16} max={100} placeholder="16+" value={age} onChange={(e) => { setAge(e.target.value); clearErr("age"); }} />
             {err("age")}
           </div>
           <div className={fieldCls("platform")}>
             <label htmlFor="ar-platform">Work platform</label>
-            <select className="select" id="ar-platform" value={platform} onChange={(e) => setPlatform(e.target.value)}>
+            <select className="select" id="ar-platform" value={platform} onChange={(e) => { setPlatform(e.target.value); clearErr("platform"); }}>
               <option value="">Select platform</option>
               {L.platforms.map((p) => (
                 <option key={p}>{p}</option>

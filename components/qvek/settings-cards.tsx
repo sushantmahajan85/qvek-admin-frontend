@@ -155,8 +155,9 @@ export function SupportCard() {
   const [call, setCall] = useState<Value | undefined>(c.support.call || undefined);
   const [country, setCountry] = useState<Country>("IN");
   const [submitErr, setSubmitErr] = useState<string | null>(null);
+  const [callTouched, setCallTouched] = useState(false);
   const liveErr = supportPhoneLiveError(call, country);
-  const showErr = submitErr ?? liveErr;
+  const showErr = submitErr ?? (callTouched ? liveErr : null);
 
   const whatsappPreview =
     call && isValidPhoneNumber(call)
@@ -191,10 +192,12 @@ export function SupportCard() {
               value={call}
               onChange={(v) => {
                 setCall(v);
+                setCallTouched(true);
                 setSubmitErr(null);
               }}
               onCountryChange={(next) => {
                 if (next) setCountry(next);
+                setCallTouched(true);
                 setSubmitErr(null);
               }}
               hasError={!!showErr}
